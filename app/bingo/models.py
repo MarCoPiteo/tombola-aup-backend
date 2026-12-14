@@ -126,6 +126,8 @@ class Winner(models.Model):
     type_of_win = models.CharField(max_length=255, choices=COMBINATIONS_CHOICES, default=NOTHING)
     won_at = models.DateTimeField(null=True)
 
+    declined = models.BooleanField(default=False) # True se il giocatore ha rifiutato il premio: non conta più nel tetto e può vincere di nuovo
+
     def __str__(self):
         return "player: {} - card: {} - won at: {}".format(self.player, self.card, self.won_at)
 

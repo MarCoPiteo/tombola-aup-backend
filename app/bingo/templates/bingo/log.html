@@ -1,0 +1,47 @@
+{% load tz %}<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="refresh" content="5">
+<title>Log tombola</title>
+<style>
+  body { margin: 0; padding: 24px; background: #101a2e; color: #e8eefc; font: 18px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 12px; color: #ffd873; }
+  .totals { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+  .totals div { background: #1b2a4a; border-radius: 12px; padding: 8px 16px; }
+  .totals .full { background: #b4233a; }
+  .draw { margin-bottom: 8px; }
+  .draw h2 { margin: 28px 0 8px; padding: 10px 14px; background: #1b2a4a; border-left: 8px solid #ffd873; border-radius: 6px; font-size: 22px; }
+  .draw h2 small { font-weight: 400; color: #9fb0d4; margin-left: 12px; }
+  .none { color: #7f90b5; padding-left: 14px; }
+  .ev { padding: 6px 14px; border-bottom: 1px solid #1b2a4a; }
+  .ev b { display: inline-block; min-width: 120px; }
+  .won { color: #6ee7a8; }
+  .declined { color: #ff8b8b; text-decoration: line-through; }
+  .excluded { color: #9fb0d4; }
+  .legend { color: #9fb0d4; margin-bottom: 8px; font-size: 15px; }
+</style>
+</head>
+<body>
+<h1>Log della tombola</h1>
+<div class="legend">Aggiornamento automatico ogni 5 secondi. Verde = vincitore · Barrato = rifiutato · Grigio = non assegnato (posti finiti o premio precedente accettato).</div>
+<div class="totals">
+  {% for t in totals %}<div class="{% if t.count >= t.limit %}full{% endif %}"><b>{{ t.prize }}</b> {{ t.count }}/{{ t.limit }}</div>{% endfor %}
+</div>
+{% timezone "Europe/Rome" %}
+{% for d in draws %}
+<section class="draw">
+  <h2>Estrazione {{ d.n }} · numero {{ d.number }}<small>{{ d.time|date:"H:i:s" }}</small></h2>
+  {% for e in d.events %}
+    <div class="ev {{ e.state }}"><b>{{ e.prize }}</b> {{ e.player }} · cartella {{ e.card }}
+      — {% if e.state == "won" %}VINCITORE{% elif e.state == "declined" %}RIFIUTATO{% else %}NON ASSEGNATO{% endif %}</div>
+  {% empty %}
+    <div class="none">Nessuna combinazione con questo numero.</div>
+  {% endfor %}
+</section>
+{% empty %}
+<p class="none">Nessun numero estratto.</p>
+{% endfor %}
+{% endtimezone %}
+</body>
+</html>

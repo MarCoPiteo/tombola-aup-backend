@@ -1,0 +1,35 @@
+docker-compose.prod.yml: accende tre contenitori: il backend (app), il database e Caddy.
+Dockerfile: costruisce il backend e copia dentro il codice. Per questo in produzione, dopo ogni modifica, bisogna ricostruire. Prima aspetta che il database sia pronto.
+starter.sh: a ogni avvio del backend prepara il database, crea le palline, raccoglie i file statici e accende il server.
+Caddyfile: Caddy riceve le richieste su https://DOMINIO, le gira al backend e serve da solo /static (la grafica dell'admin).
+core/urls.py: gli indirizzi sono solo /admin/ e /api/v1/bingo/...
+
+addBalls.py: Crea i 90 numeri solo se la tabella delle palline è vuota, quindi un riavvio non azzera le estrazioni già fatte 
+
+
+
+
+FLUSSO ESTRAZIONE
+
+Estrazione → per ogni cartella che completa un premio, can_become_winner decide → nasce un Winner con declined=False → 
+→ compare in Regia → se rifiuta, "Rifiuta" lo segna declined=True → il posto si libera e il giocatore non è più bloccato.
+
+
+
+###COSA MOSTRA log.html
+
+In alto i totali per premio, per esempio AMBO 20/20. Diventano rossi quando i posti sono finiti.
+Poi un blocco per ogni estrazione, con la più recente in alto. Ogni blocco ha una barra di separazione: "Estrazione 12 · numero 47" e l'ora, in orario italiano.
+Sotto ogni numero, le combinazioni fatte con quel numero: premio, giocatore, cartella e l'esito. Verde = vincitore, barrato = rifiutato, grigio = non assegnato, 
+per posti finiti o premio precedente accettato. Se nessuno ha fatto niente, c'è scritto "Nessuna combinazione con questo numero".
+
+
+
+###constants.ts
+
+È un file del frontend dove stanno gli indirizzi che il codice usa in più punti, scritti una volta sola:
+
+API_URL = "/api/v1": l'inizio di tutti gli indirizzi del backend. È relativo di proposito: in locale lo gestisce il proxy di Vite.
+API_APP_URL: lo stesso con /bingo in più, usato da Regia, vincitori e premi.
+API_URL_BINGO_BALLS_LIST e API_URL_BINGO_CARDS_LIST: gli indirizzi di numeri estratti e cartelle.
+ADMIN_URL: l'indirizzo dell'admin

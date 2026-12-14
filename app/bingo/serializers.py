@@ -24,6 +24,14 @@ class CardSerializer(serializers.ModelSerializer):
         fields = '__all__'
 
 
+class PublicCardSerializer(serializers.ModelSerializer):
+    """Cartella vista dallo studente: niente dati personali, solo numeri e segni."""
+
+    class Meta:
+        model = Card
+        fields = ('card_id', 'card')
+
+
 class BallSerializer(serializers.ModelSerializer):
     number = serializers.IntegerField(read_only=True)
     drawn = serializers.BooleanField(read_only=True)
