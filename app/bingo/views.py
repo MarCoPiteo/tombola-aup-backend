@@ -34,6 +34,14 @@ def can_become_winner(player, prize, open_prizes):
     return not Winner.objects.filter(player=player, declined=False, type_of_win__in=blocked).exists()
 
 
+def find_player(code):
+    """Giocatore dal codice scritto dallo studente: prima l'ID, se non c'è la matricola."""
+    if not code:
+        return None
+    return (Player.objects.filter(player_id=code).first()
+            or Player.objects.filter(numero_matricola=code).first())
+
+
 PRIZE_LIMITS = {AMBO: AMBO_WINNERS, TERNA: TERNA_WINNERS, QUATERNA: QUATERNA_WINNERS,
                 CINQUINA: CINQUINA_WINNERS, TOMBOLA: TOMBOLA_WINNERS}
 
@@ -63,18 +71,22 @@ class PlayerCreateAPI(APIView):
         if serializer.is_valid():
             serializer.save()
             print("debug")
+            data = dict(serializer.data)
             # create a card for the new user
-            player = Player.objects.get(player_id=serializer.data['player_id'])
+            player = Player.objects.get(player_id=data['player_id'])
             for i in range(player.numero_di_cartelle):
                 Card.objects.create(player=player, card=generate_card())
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+            # giocatori il cui ID è stato cambiato perché coincideva con la matricola appena inserita
+            if serializer.instance.changed_ids:
+                data['id_cambiati'] = serializer.instance.changed_ids
+            return Response(data, status=status.HTTP_201_CREATED)
         else:
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 class CardsListAPI(generics.ListAPIView):
     """
-    Cards of one player. The exact player_id is required: without it nothing is returned.
+    Cards of one player. The exact player_id (or matricola) is required: without it nothing is returned.
     Only numbers and crossed-out flags are exposed, never names or matricola.
     """
     serializer_class = PublicCardSerializer
@@ -83,7 +95,8 @@ class CardsListAPI(generics.ListAPIView):
         player_id = self.request.query_params.get('player_id', None)
         if not player_id:
             return Card.objects.none()
-        return Card.objects.filter(player__player_id=player_id)
+        player = find_player(player_id)
+        return Card.objects.filter(player=player) if player else Card.objects.none()
 
 
 class BallsListAPI(generics.ListAPIView):
@@ -255,7 +268,7 @@ class PrizeStatusAPI(APIView):
 
     def get(self, request):
         player_id = request.query_params.get('player_id')
-        player = Player.objects.filter(player_id=player_id).first() if player_id else None
+        player = find_player(player_id)
         result = {}
         for prize, limit in PRIZE_LIMITS.items():
             full = Winner.objects.filter(type_of_win=prize, declined=False).count() >= limit
@@ -297,7 +310,6 @@ class ConsolationDrawAPIView(APIView):
 PRIZE_ORDER = [AMBO, TERNA, QUATERNA, CINQUINA, TOMBOLA]
 
 
-#PAGINA JINJA log.html 
 @staff_member_required
 def log_page(request):
     """
@@ -327,9 +339,6 @@ def log_page(request):
         events.sort(key=lambda e: PRIZE_ORDER.index(e['prize']) if e['prize'] in PRIZE_ORDER else 0)
         draws.append({'n': i + 1, 'number': ball.number, 'time': ball.drawn_at, 'events': events})
 
-
     totals = [{'prize': p, 'count': Winner.objects.filter(type_of_win=p, declined=False).count(),
                'limit': PRIZE_LIMITS[p]} for p in PRIZE_ORDER]
-
-    
     return render(request, 'bingo/log.html', {'draws': list(reversed(draws)), 'totals': totals})

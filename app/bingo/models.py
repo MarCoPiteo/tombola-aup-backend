@@ -18,12 +18,27 @@ class Player(models.Model):
                                                                                                      self.numero_matricola,
                                                                                                      self.numero_di_cartelle)
 
+    def save(self, *args, **kwargs):
+        # La matricola ha la precedenza: se è uguale all'ID di un altro giocatore, è quell'ID a cambiare.
+        # shortcut: il vecchio ID di quel giocatore smette di valere, se gli era già stato consegnato va ridato.
+        # Si salva prima: così la nuova matricola è già nel database e il nuovo ID dell'altro giocatore non può coincidere con lei.
+        super().save(*args, **kwargs)
+        changed = []
+        if self.numero_matricola:
+            for other in Player.objects.filter(player_id=self.numero_matricola).exclude(pk=self.pk):
+                old = other.player_id
+                other.generate_player_id()
+                changed.append({"username": other.username, "vecchio": old, "nuovo": other.player_id})
+                print("ID di {} cambiato da {} a {}: coincideva con una matricola".format(other.username, old, other.player_id))
+        self.changed_ids = getattr(self, "changed_ids", []) + changed
+
     def generate_player_id(self):
         """
         Generate a random unique user id.
         """
         random_player_id = str(random.randint(100000, 999999))
-        if Player.objects.filter(player_id=random_player_id).exists():
+        if (Player.objects.filter(player_id=random_player_id).exists()
+                or Player.objects.filter(numero_matricola=random_player_id).exists()):
             return self.generate_player_id()
         else:
             self.player_id = random_player_id
@@ -125,8 +140,8 @@ class Winner(models.Model):
     card = models.ForeignKey(Card, on_delete=models.CASCADE)
     type_of_win = models.CharField(max_length=255, choices=COMBINATIONS_CHOICES, default=NOTHING)
     won_at = models.DateTimeField(null=True)
-
-    declined = models.BooleanField(default=False) # True se il giocatore ha rifiutato il premio: non conta più nel tetto e può vincere di nuovo
+    # True se il giocatore ha rifiutato il premio: non conta più nel tetto e può vincere di nuovo
+    declined = models.BooleanField(default=False)
 
     def __str__(self):
         return "player: {} - card: {} - won at: {}".format(self.player, self.card, self.won_at)
