@@ -26,10 +26,16 @@ class CardSerializer(serializers.ModelSerializer):
 
 class PublicCardSerializer(serializers.ModelSerializer):
     """Cartella vista dallo studente: niente dati personali, solo numeri e segni."""
+    # con quale codice sta entrando lo studente: "ID" o "matricola" (find_player prova prima l'ID)
+    accesso = serializers.SerializerMethodField()
+
+    def get_accesso(self, obj):
+        code = self.context['request'].query_params.get('player_id')
+        return 'ID' if obj.player.player_id == code else 'matricola'
 
     class Meta:
         model = Card
-        fields = ('card_id', 'card')
+        fields = ('card_id', 'card', 'accesso')
 
 
 class BallSerializer(serializers.ModelSerializer):
