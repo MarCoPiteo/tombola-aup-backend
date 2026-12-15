@@ -181,3 +181,14 @@ CORS_ALLOW_HEADERS = [
     'x-csrftoken',
     'x-requested-with',
 ]
+
+
+# --- Sito e API su indirizzi diversi (es. sito su tombola.aup.it, API su api.tombola.aup.it) ---
+# Tutto spento di default: in locale non cambia nulla. In produzione si accende dal file .env.
+# La Regia usa i cookie di sessione e CSRF: con questi valori vengono accettati tra i due indirizzi.
+CORS_ALLOW_CREDENTIALS = config('CORS_ALLOW_CREDENTIALS', default=False, cast=bool)
+# dominio del cookie CSRF, con il punto davanti (es. .tombola.aup.it): così lo legge anche il sito, non solo le API
+CSRF_COOKIE_DOMAIN = config('CSRF_COOKIE_DOMAIN', default='') or None
+# in produzione (HTTPS) i cookie viaggiano solo su connessioni protette
+CSRF_COOKIE_SECURE = config('COOKIES_SECURE', default=False, cast=bool)
+SESSION_COOKIE_SECURE = config('COOKIES_SECURE', default=False, cast=bool)
