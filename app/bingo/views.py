@@ -123,6 +123,13 @@ class BallsDrawAPI(APIView):
 
     # TODO: Optimize the entire process and test it properly.
     def post(self, request):
+        # non si estrae finché ci sono vincitori in più dei posti: vanno prima rifiutati dalla Regia
+        # (con un nuovo numero l'elenco della Regia mostra solo i vincitori dell'ultimo, e gli extra sparirebbero)
+        excess = [prize for prize, limit in PRIZE_LIMITS.items()
+                  if Winner.objects.filter(type_of_win=prize, declined=False).count() > limit]
+        if excess:
+            return Response({"detail": "Prima rifiuta i vincitori in più: " + ", ".join(excess)},
+                            status=status.HTTP_409_CONFLICT)
         # pick a random ball
         # premi che a inizio estrazione hanno ancora posti: chi vince con questo numero li prende tutti,
         # anche oltre il tetto (gli eccedenti si rifiutano a mano dalla Regia)
