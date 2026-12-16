@@ -1,7 +1,7 @@
 from django.urls import path
 
 from .views import (
-    PlayersListAPI, PlayerCreateAPI, CardsListAPI,
+    PlayersListAPI, PlayerCreateAPI, PlayerAddCardsAPI, CardsListAPI,
     BallsListAPI, BallsDrawAPI, CombinationsListAPI,
     WinnersListAPI, PublicWinnersAPI, WinnerDeclineAPI, PrizeStatusAPI, ConsolationDrawAPIView, log_page
 )
@@ -9,6 +9,7 @@ from .views import (
 urlpatterns = [
     path('players-list/', PlayersListAPI.as_view(), name='players-list'),
     path('player-create/', PlayerCreateAPI.as_view(), name='player-create'),
+    path('player-add-cards/', PlayerAddCardsAPI.as_view(), name='player-add-cards'),
     path('cards-list/', CardsListAPI.as_view(), name='cards-list'),
     path('balls-list/', BallsListAPI.as_view(), name='balls-list'),
     path('balls-draw/', BallsDrawAPI.as_view(), name='balls-draw'),

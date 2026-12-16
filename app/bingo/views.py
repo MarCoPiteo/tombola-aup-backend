@@ -84,6 +84,38 @@ class PlayerCreateAPI(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+class PlayerAddCardsAPI(APIView):
+    """
+    Aggiunge cartelle a un giocatore già iscritto, cercato per ID o matricola.
+    Le cartelle nuove partono con già segnati i numeri usciti, come se ci fossero state dall'inizio.
+    Only Admin users can do this.
+    """
+    permission_classes = [IsAdminUser]
+
+    def post(self, request):
+        player = find_player(str(request.data.get('player', '')).strip())
+        if player is None:
+            return Response({"detail": "Giocatore non trovato."}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            how_many = int(request.data.get('numero_di_cartelle', 1))
+        except (TypeError, ValueError):
+            how_many = 0
+        if how_many < 1:
+            return Response({"detail": "Il numero di cartelle deve essere almeno 1."}, status=status.HTTP_400_BAD_REQUEST)
+        drawn = {str(ball.number) for ball in Ball.objects.filter(drawn=True)}
+        for _ in range(how_many):
+            card = generate_card()
+            for row in card:
+                for cell in row:
+                    if cell.get('number') in drawn:
+                        cell['crossed_out'] = True
+            Card.objects.create(player=player, card=card)
+        player.numero_di_cartelle += how_many
+        player.save()
+        return Response({"username": player.username, "player_id": player.player_id,
+                         "cartelle": player.numero_di_cartelle}, status=status.HTTP_201_CREATED)
+
+
 class CardsListAPI(generics.ListAPIView):
     """
     Cards of one player. The exact player_id (or matricola) is required: without it nothing is returned.
