@@ -241,6 +241,17 @@ class WinnersListAPI(generics.ListAPIView):
         return queryset
 
 
+class PublicWinnersAPI(APIView):
+    """
+    Vincitori per il proiettore, pubblico: solo premio e numero di cartella, mai nomi, matricole o ID.
+    """
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        winners = Winner.objects.filter(declined=False).order_by('won_at')
+        return Response([{"type_of_win": w.type_of_win, "card": w.card_id} for w in winners])
+
+
 class WinnerDeclineAPI(APIView):
     """
     Il vincitore rifiuta il premio: il posto si libera e il giocatore può vincere i premi successivi.
